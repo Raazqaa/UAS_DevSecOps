@@ -1,0 +1,5 @@
+---
+app_port: 8080
+app_version: "latest"
+db_name: "nutech_prod"
+deploy_env: "production"
