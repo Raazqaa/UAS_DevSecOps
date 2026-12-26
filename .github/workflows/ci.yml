@@ -34,6 +34,11 @@ jobs:
           docker compose -f docker-compose.yml -f docker-compose.monitoring.yml config --quiet
           docker compose -f docker-compose.yml -f docker-compose.logging.yml config --quiet
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Run Pytest
         run: |
           python3 -m pip install --upgrade pip
