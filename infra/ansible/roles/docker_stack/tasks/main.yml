@@ -1,0 +1,35 @@
+---
+- name: Check Docker daemon availability
+  ansible.builtin.command:
+    cmd: docker info
+  changed_when: false
+
+- name: Check Docker Compose plugin availability
+  ansible.builtin.command:
+    cmd: docker compose version
+  changed_when: false
+
+- name: Validate core and monitoring compose configuration
+  ansible.builtin.command:
+    cmd: docker compose -f docker-compose.yml -f docker-compose.monitoring.yml config --quiet
+  args:
+    chdir: "{{ project_dir }}"
+  changed_when: false
+
+- name: Deploy core and monitoring stack idempotently
+  ansible.builtin.command:
+    cmd: docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
+  args:
+    chdir: "{{ project_dir }}"
+  register: compose_up
+  changed_when: "'Started' in compose_up.stdout or 'Created' in compose_up.stdout or 'Recreated' in compose_up.stdout"
+  notify: Verify compose stack status
+
+- name: Wait for app health endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:8080/health"
+    status_code: 200
+  register: health_check
+  retries: 10
+  delay: 3
+  until: health_check.status == 200

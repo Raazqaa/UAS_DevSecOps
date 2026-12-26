@@ -1,0 +1,6 @@
+---
+- name: Verify compose stack status
+  ansible.builtin.command:
+    cmd: docker compose -f docker-compose.yml -f docker-compose.monitoring.yml ps
+  register: compose_ps
+  changed_when: false
