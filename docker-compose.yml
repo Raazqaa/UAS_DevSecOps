@@ -33,6 +33,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 3
+    labels:
+      co.elastic.logs/enabled: "true"  
 
   nginx:
     image: nginx:1.27-alpine
@@ -52,6 +54,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 3
+    labels:
+      co.elastic.logs/enabled: "true"
 
   prometheus:
     image: prom/prometheus:v2.54.1
