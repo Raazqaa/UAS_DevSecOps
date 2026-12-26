@@ -1,4 +1,4 @@
-name: CI Skeleton
+name: CI Pipeline
 
 on:
   push:
@@ -11,21 +11,50 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Placeholder Lint & Secret Scan
-        run: echo "Lint & GitLeaks check ready"
+        with:
+          fetch-depth: 0
+
+      - name: Secret Scan (GitLeaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check Python Syntax
+        run: python3 -m compileall -q app/backend
 
   build-and-test:
     runs-on: ubuntu-latest
     needs: lint-and-secret-scan
     steps:
       - uses: actions/checkout@v4
-      - name: Placeholder Build & Test
-        run: echo "Backend & Frontend test ready"
 
-  security-scan:
+      - name: Validate Docker Compose Files
+        run: |
+          docker compose -f docker-compose.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.monitoring.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.logging.yml config --quiet
+
+      - name: Run Pytest
+        run: |
+          python3 -m pip install --upgrade pip
+          if [ -f app/backend/requirements.txt ]; then
+            python3 -m pip install -r app/backend/requirements.txt
+          fi
+          python3 -m pip install pytest pytest-cov
+          pytest app/backend/tests --cov=app/backend/app --cov-report=term-missing --maxfail=3 --disable-warnings
+
+  security-and-ansible-check:
     runs-on: ubuntu-latest
     needs: build-and-test
     steps:
       - uses: actions/checkout@v4
-      - name: Placeholder Security Scan
-        run: echo "SAST / Dependency scan ready"
+
+      - name: Bandit SAST Scan
+        run: |
+          python3 -m pip install bandit
+          bandit -r app/backend/app -ll
+
+      - name: Ansible Syntax Check
+        run: |
+          python3 -m pip install ansible-core
+          ansible-playbook -i infra/ansible/inventory.ini infra/ansible/playbook.yml --syntax-check
