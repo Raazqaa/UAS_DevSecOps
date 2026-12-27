@@ -38,6 +38,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "app/backend/requirements.txt"
 
       - name: Run Pytest
         working-directory: app/backend
@@ -57,6 +59,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Bandit SAST Scan
         run: |
           python3 -m pip install bandit
@@ -65,4 +72,5 @@ jobs:
       - name: Ansible Syntax Check
         run: |
           python3 -m pip install ansible-core
-          ansible-playbook -i infra/ansible/inventory.ini infra/ansible/playbook.yml --syntax-check
+          ansible-playbook -i infra/ansible/staging.ini infra/ansible/provision.yml --syntax-check
+          ansible-playbook -i infra/ansible/staging.ini infra/ansible/deploy.yml --syntax-check
